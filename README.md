@@ -56,7 +56,7 @@ Sign in to TipRanks in the same window and press the scan button. Articles are r
 | `scripting` | Put the reader into the page you skim |
 | `storage`, `sidePanel` | Remember your data, show the panel |
 
-Only download it from [this page](https://github.com/ryncn2027/universal-news-skimmer). A copy that someone has changed could read the sites you allow.
+Only download it from [this page](https://github.com/ryncn2027/skimline). A copy that someone has changed could read the sites you allow.
 
 ## Website rules
 
