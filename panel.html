@@ -36,6 +36,10 @@
         <label class="row"><span>Skim my open sites again<span class="help">While Portfolio or Market is on screen</span></span><select id="setAuto"><option value="0">Off</option><option value="15">Every 15 min</option><option value="30">Every 30 min</option><option value="60">Every hour</option></select></label>
         <div class="stack"><span>Sites it may read</span><div id="allowed" class="chips"></div></div>
       </fieldset>
+      <fieldset><legend>Tone</legend>
+        <p class="help" id="modelInfo" aria-live="polite"></p>
+        <div class="btns"><button id="modelBtn" class="btn" hidden></button><button id="compareBtn" class="btn">Compare both with my own labels</button></div>
+      </fieldset>
       <fieldset><legend>Memory</legend>
         <p class="help" id="memInfo"></p>
         <p class="help">It lives in this Chrome profile on this computer. It is never part of the extension's files, and nobody else who installs Skimline can see it.</p>
@@ -69,6 +73,7 @@
   <div id="tip" class="tip" role="tooltip" hidden></div>
 
   <script src="lib/sentiment.js"></script>
+  <script src="lib/tone.js"></script>
   <script src="lib/insights.js"></script>
   <script src="lib/analyze.js"></script>
   <script src="lib/charts.js"></script>
@@ -78,5 +83,6 @@
   <script src="memory.js"></script>
   <script src="panel.js"></script>
   <script src="sites.js"></script>
+  <script src="judge.js"></script>
 </body>
 </html>

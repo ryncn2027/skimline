@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Skimline",
   "short_name": "Skimline",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Skims any news site in a side panel: the main points of every story, plus the tone of the news about your own stocks.",
   "minimum_chrome_version": "116",
   "permissions": [

@@ -25,6 +25,10 @@ test('the same words count when a company is clearly meant', () => {
   is('Apple shares slip after weak iPhone demand', 'AAPL'); is('Target raises pay for warehouse staff', 'TGT'); is('Retailer Gap beats forecasts', 'GAP'); is('Shares of Ford fell 4%', 'F');
   is('Meta to cut 2,000 jobs', 'META'); is('Apple Raises Dividend and Expands Share Buyback', 'AAPL'); is('Analysts Say Visa Beats Estimates', 'V'); is('Oil giant Shell posts record profit', 'SHEL'); is('Visa earnings top estimates', 'V'); is('Best Buy\u2019s CEO steps down', 'BBY');
 });
+test('legal news counts as a clue too', () => {
+  is('Apple avoids recall after probe closes with no penalty', 'AAPL'); is('Shell Hit by Lawsuit', 'SHEL'); is('Meta Wins Appeal', 'META'); is('Amazon sues spammers', 'AMZN');
+  for (const t of ['Student Visa Lost Case Files', 'Orange apple hit by frost', 'Wage Gap Faces New Scrutiny', 'Visa Denied to Visiting Singer', 'Delta Wins State Title']) is(t, '');
+});
 test('your own names and unlisted tickers', () => {
   is('Zebulon Mining strikes gold', ''); is('Zebulon Mining strikes gold', 'ZBMX', { names: { ZBMX: 'Zebulon Mining' } });
   is('ZBMX rises 3% in early trade', ''); is('ZBMX rises 3% in early trade', 'ZBMX', { holdings: ['ZBMX'] });

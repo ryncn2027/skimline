@@ -1,0 +1,17 @@
+/* The comparison page. The colours and cards come from panel.css. */
+html, body { height: auto; }
+body { display: block; overflow: auto; min-height: 100vh; background-attachment: fixed; }
+main { max-width: 860px; margin: 0 auto; padding: 32px 20px 60px; overflow: visible; }
+h1 { margin: 0 0 4px; font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+.lead { margin-bottom: 14px; font-size: 14px; color: var(--text-2); }
+section.card { margin-top: 14px; padding: 20px; }
+section h2 { font-size: 16px; font-weight: 700; } section h2 + .muted { margin: 4px 0 12px; }
+.steps { display: grid; gap: 6px; margin: 10px 0 16px; padding-left: 20px; list-style: decimal; color: var(--text-2); font-size: 13.5px; } .steps b { color: var(--text); }
+.file { display: inline-block; cursor: pointer; } .file input { position: absolute; width: 1px; height: 1px; opacity: 0; } .file:focus-within { outline: 2px solid var(--info); outline-offset: 2px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 18px 0 12px; }
+.two > div { padding: 14px 16px; border-radius: 14px; background: var(--well); color: var(--text-2); } .two b { display: block; font-size: 26px; font-weight: 800; color: var(--text); }
+.verdict-line { font-size: 14px; color: var(--text); }
+table { width: 100%; margin-top: 14px; border-collapse: collapse; font-size: 13px; }
+th { padding: 6px 10px 6px 0; text-align: left; font-size: 12px; font-weight: 600; color: var(--text-3); }
+td { padding: 9px 10px 9px 0; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; } td small { display: block; margin-top: 2px; font-size: 12px; color: var(--text-3); }
+td:first-child { width: 52%; } h3 { margin: 22px 0 0; font-size: 14px; }

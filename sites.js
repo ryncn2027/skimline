@@ -1,7 +1,7 @@
 'use strict';
 /* global S, $, esc, ico, plural, listed, ago, bestTime, title, stat, toneBadge, meter, topicsHtml, openBtn, emptyCard, exportBtns, render, renderHoldings, uniq, store,
    saveSettings, setStatus, setNotice, setProgress, updateScanBtn, updated, keepStory, savePool, snapshot, companiesIn,
-   SKSite, SKSummary, SKSentiment, SKInsights, SKCharts, chrome */
+   J, modelOn, newsTone, SKSite, SKSummary, SKSentiment, SKInsights, SKCharts, chrome */
 // Skimming: the news site in the tab next to the panel (News), or all of your sites in one go
 // (Portfolio and Market). Chrome asks you once per site. No site is built in.
 
@@ -153,7 +153,12 @@ function endRun(run, text) {
   if (run.port) { try { run.port.disconnect(); } catch { /* closed */ } }
   if (run.done) run.done();
   if (run.skim) { run.skim.partial = false; run.skim.at = Date.now(); }
-  if (run.skim || run.any) { saveSites(); snapshot('portfolio'); snapshot('market'); savePool(); }
+  if (run.skim || run.any) {
+    saveSites();
+    if (modelOn() && S.wait.size) J.snap = true; // after the model is done, see judgeAll()
+    else { snapshot('portfolio'); snapshot('market'); }
+    savePool();
+  }
   S.animate = true;
   render();
 }
@@ -311,19 +316,20 @@ const pointsHtml = a => `<ul class="kp">${a.points.map(p => `<li>${bold(p)}</li>
 const lockBadge = '<span class="badge lock" data-tip="The site only shows part of this article">Preview only</span>';
 
 function articleHtml(a) {
+  const tone = newsTone(a);
   const text = [a.words ? `${a.words.toLocaleString()} words, about ${clock(a.words)} to read. This takes ${clock(skimWords(a))}.` : '', 'Sentences are picked from the article, not rewritten.'].filter(Boolean).join(' ');
-  return `<section class="card pad summary" style="margin-bottom:var(--gap)"><div class="meta"><span class="badge new">Open now</span><span class="badge">${esc(a.topic)}</span>${a.label && a.label !== 'neu' ? toneBadge(a.label) : ''}${a.locked ? lockBadge : ''}<span class="when">${a.ts ? ago(a.ts) : esc(a.name)}</span></div>
+  return `<section class="card pad summary" style="margin-bottom:var(--gap)"><div class="meta"><span class="badge new">Open now</span><span class="badge">${esc(a.topic)}</span>${tone.badges}${a.locked ? lockBadge : ''}<span class="when">${a.ts ? ago(a.ts) : esc(a.name)}</span></div>
     <h2>${esc(a.title)}</h2>${a.tldr ? `<p class="one">${bold(a.tldr)}</p>` : ''}${a.points.length ? pointsHtml(a) : `<p class="kp-empty">${a.locked ? 'The site only shows you a preview of this article. Sign in there to get the full summary.' : 'There was not enough text here for key points.'}</p>`}
-    ${exportBtns.replaceAll('data-act', 'data-what="article" data-act')}<p class="fine">${text}</p></section>`;
+    ${tone.more}${exportBtns.replaceAll('data-act', 'data-what="article" data-act')}<p class="fine">${text}</p></section>`;
 }
 
 function siteCard(a) {
   const open = SITE.openAll !== S.expanded.has(a.url); // "show all" flips what a click means
-  const state = a.locked ? lockBadge : a.read ? '' : `<span class="badge" data-tip="${a.error ? 'Could not read it: ' + esc(a.error) : 'From the headline and preview on the page'}">Headline</span>`;
+  const tone = newsTone(a), state = a.locked ? lockBadge : a.read ? '' : `<span class="badge" data-tip="${a.error ? 'Could not read it: ' + esc(a.error) : 'From the headline and preview on the page'}">Headline</span>`;
   return `<article class="art${open ? ' open-kp' : ''}" data-url="${esc(a.url)}" tabindex="0" aria-expanded="${open}">
-    <div class="meta"><span class="badge">${esc(a.topic)}</span>${a.label && a.label !== 'neu' ? toneBadge(a.label) : ''}${state}<span class="when">${[a.words ? clock(a.words) : '', a.ts ? ago(a.ts) : ''].filter(Boolean).join(' \u00b7 ')}</span>${openBtn(a.url)}</div>
+    <div class="meta"><span class="badge">${esc(a.topic)}</span>${tone.badges}${state}<span class="when">${[a.words ? clock(a.words) : '', a.ts ? ago(a.ts) : ''].filter(Boolean).join(' \u00b7 ')}</span>${openBtn(a.url)}</div>
     <h3 class="art-title">${esc(a.title)}</h3>${a.tldr ? `<p class="gist"${open ? ' style="display:block"' : ''}>${bold(a.tldr)}</p>` : ''}
-    ${open ? (a.points.length ? pointsHtml(a) : `<div class="kp-empty">Only the headline and preview were read. Open the article and its summary appears here.</div>`) : ''}</article>`;
+    ${open ? (a.points.length ? pointsHtml(a) : `<div class="kp-empty">Only the headline and preview were read. Open the article and its summary appears here.</div>`) + tone.more : ''}</article>`;
 }
 
 const siteStory = url => { const d = digestOf(SITE.shown); return d && d.stories.find(x => x.url === url); };

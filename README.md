@@ -53,12 +53,32 @@ Both use the stories from all the sites you skimmed in the last two weeks, and e
 - **Refresh all** also covers your sites that are not open. It uses one background tab for all of them and closes it at the end.
 - A site that is blocked or empty never removes the stories you already have.
 
-Tone runs from −100 to +100 and comes from a word list for finance news. Price moves come from what the articles say, not from live quotes.
+Price moves come from what the articles say, not from live quotes.
+
+## Tone: word list or model
+
+Tone runs from −100 to +100. Every score shows which of two methods made it.
+
+- **Word list.** Counts good and bad words, at once, in every Chrome. It gets "lawsuit dismissed" wrong, because it only sees "lawsuit".
+- **Model.** Chrome's own small AI model (Gemini Nano) reads the article on your computer. For each of your holdings in a story it answers good (+50), bad (−50), mixed (0) or unclear (not counted), with one sentence why. It can be wrong too.
+
+The model is off until you turn it on in **Settings, Tone**. Chrome then downloads it from Google once, several GB. It needs Chrome 138 or later, 22 GB of free disk space, and more than 4 GB of graphics memory or 16 GB of memory. If Chrome cannot run it, nothing changes.
+
+- The word list scores a story first. The model then goes through the stories about your holdings, one at a time, while the panel is open. Rising, Falling and Potential in Market always use the word list.
+- A long article is read in parts, and all parts count. If any part fails, the story keeps its word-list score, and the label says why.
+- If only the headline and preview were read, the model judges those, and the label says so.
+- The model only judges tone. Summaries are still sentences picked from the article.
+- An article is only ever given to the model as text to judge, and only the four verdicts are accepted. A page could still be written to mislead it about that one story.
+- It is meant for news in English.
+
+**Compare both with my own labels** in Settings shows how often each method agrees with you. It reads a CSV file with the columns `company`, `headline`, `excerpt` and `my_label` (good, bad, mixed or unclear).
+
+To remove the model, turn it off here. Chrome deletes it when no site or extension has used it for a while.
 
 ## Privacy and security
 
-- **Nothing is collected.** There is no server, no analytics and no AI service. The panel's security policy blocks it from contacting any outside address.
-- **What is stored, in your Chrome profile only:** your tickers and any company names you added, settings, your last twelve site skims, and headlines, key points and tone of the stories from the last two weeks. It is not encrypted, so anyone who can use your computer account could read it.
+- **Nothing is collected.** There is no server, no analytics and no online AI service. The panel's security policy blocks it from contacting any outside address. The optional model runs inside Chrome, on your computer.
+- **What is stored, in your Chrome profile only:** your tickers and any company names you added, settings, your last twelve site skims, and headlines, key points and tone of the stories from the last two weeks, with the model's verdicts and reasons. Article text waits for the model in memory only and is gone once it is judged, or when Chrome closes. What is stored is not encrypted, so anyone who can use your computer account could read it.
 - **What websites see:** pages are read from the site's own tab with your login, so the site sees the requests as coming from you. It cannot see your holdings, but stories about them are read first.
 - **No remote code.** Everything it runs is in this folder. Text from web pages is treated as plain text, in the panel and in notes saved to Obsidian.
 
@@ -92,24 +112,30 @@ Sends the skim, or one article, to the vault and folder set in Settings. The tex
 | `panel.html` `panel.css` `panel.js` | The panel, Portfolio and Market |
 | `sites.js` | Skims the sites, and draws News |
 | `memory.js` | Keeps the stories of all sites in one place |
+| `judge.js` | Turns the on-device model on and off, and gives it stories to judge |
+| `compare.html` `compare.css` `compare.js` | Compares the word list and the model with your own labels |
 | `reader.js` | Reads a page of a site you allowed |
 | `lib/tickers.js` | Which companies a story is about |
 | `lib/summarize.js` | Picks the key sentences |
 | `lib/site.js` | Site names, headlines, what counts as an article, topics |
-| `lib/sentiment.js` `insights.js` `analyze.js` `charts.js` | Tone, repeats, dashboard numbers, drawings |
+| `lib/sentiment.js` | The word list |
+| `lib/tone.js` | What the model is asked, and how its answer is checked |
+| `lib/insights.js` `analyze.js` `charts.js` | Repeats, dashboard numbers, drawings |
 | `lib/Readability.js` | Mozilla's article finder |
 | `fonts/` | Plus Jakarta Sans |
 
 ## Tests
 
 ```bash
-node test/sentiment.test.js && node test/insights.test.js && node test/tickers.test.js
+node test/sentiment.test.js && node test/insights.test.js && node test/tickers.test.js && node test/tone.test.js
 node test/news.test.js
 node test/portfolio.test.js
 node test/update.test.js
+node test/model.test.js
+node test/compare.test.js
 ```
 
-The last three need Playwright. They run on made-up pages, offline.
+The last five need Playwright. They run on made-up pages, offline, with a stand-in for the model (`test/fake-model.js`). So they check everything around the model, not how well it judges.
 
 ## Licence
 

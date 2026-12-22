@@ -1,5 +1,5 @@
 'use strict';
-/* global S, store, uniq, bestTime, holdingsKey, analyzed, WINDOWS, SKTickers, SKSentiment, SKInsights, SKSite */
+/* global S, store, uniq, bestTime, holdingsKey, analyzed, WINDOWS, holdForModel, holdHeadlines, toneOf, modelOn, SKTickers, SKSentiment, SKInsights, SKSite */
 // One memory for every site: each story you skim or open is scored once and kept for two weeks.
 // Portfolio and Market are two ways of looking at it, so they work with whichever sites you use.
 
@@ -21,7 +21,8 @@ function companiesIn(a, body) {
 /**
  * Puts a story in the memory, or brings the one that is there up to date.
  * @param {object} a     a story made by storyFrom() in sites.js
- * @param {string} body  its text, if it could be read. Only used for scoring, not kept.
+ * @param {string} body  its text, if it could be read. Only used for scoring, never saved. If the
+ *                       on-device model is on, the text waits in memory until it was judged.
  */
 function keepStory(a, host, name, body) {
   const old = S.pool[a.url];
@@ -33,6 +34,7 @@ function keepStory(a, host, name, body) {
     ...companiesIn({ title: a.title, teaser }, body), first: old ? old.first : Date.now() };
   s.topic = SKInsights.topicOf(s);
   S.pool[a.url] = s;
+  holdForModel(s, body || '');
 }
 
 // After you add a holding or a company name: look at the stories already here again.
@@ -42,6 +44,7 @@ function rematch() {
     s.focus = now.focus.length ? now.focus : s.focus;
     s.mentions = uniq([...now.mentions, ...was]).filter(t => !s.focus.includes(t)).slice(0, 8);
   }
+  holdHeadlines();
 }
 
 function savePool() {
@@ -57,17 +60,18 @@ const isMarket = s => s.focus.length > 0 || /^(?:Markets|Business)$/.test(s.area
 
 // What a view shows: its stories, when they were skimmed, and the earlier skim to compare with.
 function newsFor(view) {
-  const at = lastSkim(), base = SKInsights.baseline(S.history, view, at);
-  const articles = Object.values(S.pool).filter(s => view === 'portfolio' || isMarket(s)).map(s => ({ ...s, isNew: !!base && s.first > base.t }));
+  // Numbers from the two methods do not compare, so each is only compared with its own kind.
+  const at = lastSkim(), base = SKInsights.baseline(S.history.filter(h => !!h.m === !!modelOn()), view, at);
+  const articles = Object.values(S.pool).filter(s => view === 'portfolio' || isMarket(s)).map(s => ({ ...s, tone: toneOf(s), isNew: !!base && s.first > base.t }));
   return { articles, at, base, partial: S.scanning };
 }
 
 // Keeps a small snapshot after each skim, so a later one can say what moved.
 function snapshot(view) {
   if (view === 'portfolio' && !S.holdings.length) return;
-  const last = S.history.filter(h => h.key === view).pop(), hk = view === 'portfolio' ? holdingsKey() : '';
+  const m = modelOn() ? 1 : 0, last = S.history.filter(h => h.key === view && (h.m || 0) === m).pop(), hk = view === 'portfolio' ? holdingsKey() : '';
   if (last && last.hk === hk && Date.now() - last.t < HISTORY_GAP_MS) return;
-  const r = newsFor(view), snap = { key: view, hk, t: Date.now(), win: {} };
+  const r = newsFor(view), snap = { key: view, hk, m, t: Date.now(), win: {} };
   if (!r.articles.length) return;
   for (const w of Object.keys(WINDOWS)) {
     const A = analyzed(r, w, view);

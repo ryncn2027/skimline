@@ -1,7 +1,8 @@
 'use strict';
-/* global SKSentiment, SKInsights, SKAnalyze, SKCharts, SKTickers, SKSite, chrome */
+/* global SKSentiment, SKInsights, SKAnalyze, SKCharts, SKTickers, SKTone, SKSite, chrome */
 // The panel. This file has the frame, Portfolio and Market; sites.js skims the sites and draws
-// News; memory.js keeps the stories. The three files share one scope.
+// News; memory.js keeps the stories; judge.js has the on-device model judge their tone. The four
+// files share one scope.
 
 const DEFAULTS = {
   window: 'all',
@@ -10,6 +11,7 @@ const DEFAULTS = {
   folder: 'Skimline',
   siteMax: 15,
   autoArticle: true,
+  model: false,     // let Chrome's on-device model judge the stories about your holdings
   readBehind: {},   // site -> true/false, when you changed the default for it
 };
 const VIEWS = ['site', 'portfolio', 'market']; // in the order of the menu, and of the keys 1, 2, 3
@@ -33,6 +35,8 @@ const S = {
   names: {},      // ticker -> company name you typed, for companies Skimline does not know
   sites: {},      // site -> its last skim
   pool: {},       // address -> scored story, from every site
+  tones: {},      // address -> what the on-device model said about it
+  wait: new Map(), // address -> text it still has to judge, never saved to disk
   history: [],    // one compact snapshot per skim, for "what changed"
   reads: {},      // site -> when articles were read in the background, for the daily stop
   filter: '',
@@ -46,19 +50,21 @@ const S = {
   run: null,
   analysis: null,
   lastAuto: Date.now(),
-  writer: ME,
+  writer: null, // who saved last: this panel or another one
 };
 
 // ---------------------------------------------------------------- storage
 
 async function load() {
-  const st = await chrome.storage.local.get(['settings', 'holdings', 'names', 'sites', 'pool', 'history', 'reads', 'view', 'memory', 'results']);
+  const st = await chrome.storage.local.get(['settings', 'holdings', 'names', 'sites', 'pool', 'tones', 'history', 'reads', 'view', 'memory', 'results', 'writer']);
+  if (S.writer == null) S.writer = st.writer || '';
   const saved = st.settings || {};
   S.settings = Object.fromEntries(Object.keys(DEFAULTS).map(k => [k, saved[k] ?? DEFAULTS[k]]));
   if (!(S.settings.window in WINDOWS)) S.settings.window = 'all';
   S.holdings = st.holdings || [];
   S.names = st.names || {};
   S.sites = st.sites || {};
+  mergeTones(st.tones);
   S.view = VIEWS.includes(st.view) ? st.view : 'site';
   if (st.memory === MEMORY_V) { S.pool = st.pool || {}; S.history = st.history || []; S.reads = st.reads || {}; return; }
   // First start, or an update. Holdings, settings and skims stay; results of the old kind go.
@@ -199,8 +205,16 @@ function heroHtml(A) {
 function moodHtml(A) {
   const k = A.kpis;
   return `<section class="card pad mood">${title('News mood', capFirst(k.tone))}
-    <div data-tip="Average tone of every story\n\u2212100 all negative, +100 all positive">${SKCharts.toneGauge(k.net, { caption: 'net tone' })}</div>
-    <div class="mix"><span><b class="up">${k.pos}</b>Positive</span><span><b>${k.neu}</b>Neutral</span><span><b class="down">${k.neg}</b>Negative</span></div></section>`;
+    <div data-tip="Average tone of every story that has one\n\u2212100 all negative, +100 all positive">${SKCharts.toneGauge(k.net, { caption: 'net tone' })}</div>
+    <div class="mix"><span><b class="up">${k.pos}</b>Positive</span><span><b>${k.neu}</b>Neutral</span><span><b class="down">${k.neg}</b>Negative</span></div><p class="fine">${methodsHtml(k)}</p></section>`;
+}
+
+// How many stories each method scored, and a way to the model for those who can use it.
+function methodsHtml(k) {
+  const words = k.total - k.model;
+  if (k.model) return `The model judged ${words ? `${k.model} of ${plural(k.total, 'story', 'stories')}, the word list the other ${words}` : k.total === 1 ? 'the story' : `all ${k.total} stories`}.`;
+  const offer = !S.settings.model && S.view === 'portfolio' && /^(?:available|downloadable)$/.test(J.can);
+  return `Scored with a word list.${offer ? ' <button class="link" data-act="model">Use Chrome\u2019s on-device model</button>' : ''}`;
 }
 
 function briefHtml(A, r) {
@@ -224,7 +238,7 @@ function briefHtml(A, r) {
 function readFirstHtml(A) {
   if (!A.readFirst.length) return '';
   return `<section class="card pad first">${title('Read first', 'The strongest recent stories')}<ol class="rows">${A.readFirst.map((a, i) => `<li data-jump="${esc(a.url)}" tabindex="0" role="button">
-    <span class="tile-ico">${i + 1}</span><div class="who"><div class="meta">${toneBadge(a.label)}${a.relFocus.slice(0, 2).map(tkBtn).join('')}${a.isNew ? '<span class="badge new">New</span>' : ''}${a.ts ? `<span class="when">${ago(a.ts)}</span>` : ''}</div>
+    <span class="tile-ico">${i + 1}</span><div class="who"><div class="meta">${toneBadge(a.label)}${a.relFocus.slice(0, 2).map(tkBtn).join('')}${methodBadge(a)}${a.isNew ? '<span class="badge new">New</span>' : ''}${a.ts ? `<span class="when">${ago(a.ts)}</span>` : ''}</div>
     <div class="t">${esc(shortTitle(a.title))}</div></div></li>`).join('')}</ol></section>`;
 }
 
@@ -236,9 +250,9 @@ function listCard(cls, name, sub, items, empty) {
 
 function forAgainstHtml(A) {
   const item = sign => r => {
-    const terms = (sign > 0 ? r.posTerms : r.negTerms).slice(0, 3);
+    const terms = (sign > 0 ? r.posTerms : r.negTerms).slice(0, 3), why = sign > 0 ? r.posWhy : r.negWhy;
     return `<li>${tkBtn(r.ticker)}<span class="num ${sign > 0 ? 'up' : 'down'}">${signed(r.net)}</span>${meter(sign > 0 ? 'pos' : 'neg', Math.abs(r.net))}
-      <span class="why-line">${terms.length ? esc(capFirst(terms.join(', '))) : `${sign > 0 ? r.pos : r.neg} of ${plural(r.n, 'story', 'stories')}`}</span></li>`;
+      <span class="why-line">${why ? `Model: ${esc(why)}` : terms.length ? esc(capFirst(terms.join(', '))) : `${sign > 0 ? r.pos : r.neg} of ${plural(r.n, 'story', 'stories')}`}</span></li>`;
   };
   return `<div class="fa">${listCard('for', 'Going for it', 'Holdings with good news', A.forIt.map(item(1)), 'Nothing clearly positive right now.')}
     ${listCard('against', 'Going against it', 'Holdings with bad news', A.againstIt.map(item(-1)), 'Nothing clearly negative right now.')}</div>`;
@@ -291,10 +305,10 @@ function tableHtml(A) {
   const tr = r => `<tr data-tk="${esc(r.ticker)}">
       <td>${tkBtn(r.ticker)}</td>
       <td>${r.n ? SKCharts.scorebar(r.net) : '<span class="dim">No news</span>'}</td>
-      <td class="r" data-tip="${r.pos} positive\n${r.neg} negative\n${r.neu} neutral">${r.n || ''}</td>
+      <td class="r" data-tip="${r.pos} positive\n${r.neg} negative\n${r.neu} neutral\n${r.model} judged by the model, ${r.n - r.model} by the word list">${r.n || ''}</td>
       <td class="p2"${r.n ? ` data-tip="Oldest to newest\n${r.strip.slice(-6).map(x => esc(`${signed(x.s)}  ${shortTitle(x.t).slice(0, 58)}${shortTitle(x.t).length > 58 ? '\u2026' : ''}`)).join('\n')}"` : ''}>${r.n ? SKCharts.strip(r.strip, { slots, h: 26 }) : ''}</td>
       <td class="sig" data-tip="Stories with\n\u2191 rising-price language\n\u2193 falling-price language\n\u2605 potential: upgrades, beats, upside\n% is the biggest move quoted">${r.n ? moves(r) : ''}</td>
-      <td class="drv p2">${esc([...r.posTerms.slice(0, 2).map(t => '+ ' + t), ...r.negTerms.slice(0, 2).map(t => '\u2212 ' + t)].join('   '))}</td></tr>`;
+      <td class="drv p2">${esc([...r.posTerms.slice(0, 2).map(t => '+ ' + t), ...r.negTerms.slice(0, 2).map(t => '\u2212 ' + t)].join('   ') || (r.negWhy || r.posWhy ? `Model: ${r.net < 0 ? r.negWhy || r.posWhy : r.posWhy || r.negWhy}` : ''))}</td></tr>`;
   return `<section class="card table-card" style="margin-top:var(--gap)">${title(hasHoldings() ? 'Every holding' : 'Every ticker', 'Click a row to see its stories')}
     <table class="tbl"><thead><tr><th>Ticker</th><th>Tone</th><th class="r">Stories</th><th class="p2">Story by story</th><th>Moves</th><th class="p2">Driving it</th></tr></thead><tbody>${rows.map(tr).join('')}</tbody></table></section>`;
 }
@@ -322,26 +336,26 @@ function card(a) {
     if (a.dupes.length) more += `<div class="dupes">Same story: ${a.dupes.map(d => `<button class="link" data-open="${esc(d.url)}">${esc(shortTitle(d.title))}${d.name && d.name !== a.name ? ` (${esc(d.name)})` : ''}</button>`).join('')}</div>`;
   }
   const pend = a.locked ? lockBadge : a.read ? '' : `<span class="badge pending" data-tip="${a.readError ? 'Could not read the article: ' + esc(a.readError) : 'Scored from the headline and preview only'}">Headline</span>`;
-  const why = a.pos.length || a.neg.length
+  const why = a.by === 'words' && (a.pos.length || a.neg.length)
     ? `<div class="why">${a.pos.slice(0, 3).map(t => `<span>+ ${esc(t)}</span>`).join('')}${a.neg.slice(0, 3).map(t => `<span>\u2212 ${esc(t)}</span>`).join('')}</div>` : '';
   return `<article class="art ${a.label}${open ? ' open-kp' : ''}" data-url="${esc(a.url)}" tabindex="0" aria-expanded="${open}">
-    <div class="meta"><span class="badge ${a.label}" data-tip="Tone, \u2212100 to +100">${signed(Math.round(a.score * 100))}</span>${a.focus.slice(0, 3).map(tkBtn).join('')}${a.isNew ? '<span class="badge new">New</span>' : ''}${pend}<span class="when">${[a.ts ? ago(a.ts) : '', esc(a.name), a.dupes.length ? `${a.dupes.length + 1} versions` : ''].filter(Boolean).join(' \u00b7 ')}</span>${openBtn(a.url)}</div>
+    <div class="meta"><span class="badge ${a.label}" data-tip="Tone, \u2212100 to +100">${a.verdict === 'unclear' ? 'Unclear' : signed(Math.round(a.score * 100))}</span>${a.focus.slice(0, 3).map(tkBtn).join('')}${methodBadge(a)}${a.isNew ? '<span class="badge new">New</span>' : ''}${pend}<span class="when">${[a.ts ? ago(a.ts) : '', esc(a.name), a.dupes.length ? `${a.dupes.length + 1} versions` : ''].filter(Boolean).join(' \u00b7 ')}</span>${openBtn(a.url)}</div>
     <h3 class="art-title">${esc(shortTitle(a.title))}</h3>
-    ${a.gist && !open ? `<p class="gist">${esc(a.gist)}</p>` : ''}${why}${more}
+    ${a.gist && !open ? `<p class="gist">${esc(a.gist)}</p>` : ''}${verdictsHtml(a)}${why}${more}
   </article>`;
 }
 const openBtn = url => `<button class="open" data-open="${esc(url)}" title="Open the article (O). Ctrl or \u2318 click for a background tab" aria-label="Open article">${ico('out')}</button>`;
 
 function articlesHtml(A) {
   const arts = A.articles.filter(articleMatches);
-  const pos = arts.filter(a => a.label === 'pos').sort((a, b) => b.score - a.score);
-  const neg = arts.filter(a => a.label === 'neg').sort((a, b) => a.score - b.score);
+  const pos = arts.filter(a => a.label === 'pos').sort((a, b) => b.score - a.score || (b.ts || 0) - (a.ts || 0));
+  const neg = arts.filter(a => a.label === 'neg').sort((a, b) => a.score - b.score || (b.ts || 0) - (a.ts || 0));
   const neu = arts.filter(a => a.label === 'neu');
   const on = [S.filter.trim() && `\u201c${esc(S.filter.trim())}\u201d`, S.topic && esc(S.topic), S.newOnly && 'new only'].filter(Boolean).join(' + ');
   const note = on ? `<div class="filter-note"><span>${arts.length} of ${A.articles.length} stories: ${on}</span><button class="link" data-act="clear-filter">Show all</button></div>` : '';
   const col = (l, name, list) => `<div class="col ${l}"><h2 class="sec">${name}<span>${list.length}</span></h2>${list.map(card).join('') || `<div class="none">No ${l === 'pos' ? 'positive' : 'negative'} stories${on ? ' match' : ''}.</div>`}</div>`;
   return `<section class="stories" id="stories">${note}<div class="cols">${col('pos', 'Positive stories', pos)}${col('neg', 'Negative stories', neg)}</div>
-    ${neu.length ? `<details class="fold" data-fold="neutral"${S.open.neutral || on ? ' open' : ''}><summary>Neutral stories (${neu.length})</summary><div class="neutral-list">${neu.map(card).join('')}</div></details>` : ''}</section>`;
+    ${neu.length ? `<details class="fold" data-fold="neutral"${S.open.neutral || on ? ' open' : ''}><summary>${neu.some(a => a.by === 'model') ? 'Neutral, mixed and unclear' : 'Neutral'} stories (${neu.length})</summary><div class="neutral-list">${neu.map(card).join('')}</div></details>` : ''}</section>`;
 }
 
 // Where these stories come from. "Refresh all" also covers sites that are not open right now.
@@ -442,6 +456,7 @@ function renderSettings() {
   $('#setSiteMax').value = st.siteMax;
   $('#setAutoArticle').checked = st.autoArticle;
   renderSiteSettings();
+  renderModel();
   $('#memInfo').textContent = `Remembers ${plural(S.holdings.length, 'holding')}, ${plural(Object.keys(S.sites).length, 'news site')} and ${plural(Object.keys(S.pool).length, 'story', 'stories')} from the last two weeks.`;
   $('#copyTk').disabled = !S.holdings.length;
 }
@@ -558,17 +573,19 @@ function bind() {
   });
   num('#setSiteMax', 'siteMax', 3, 40);
   bindSite();
+  bindModel();
   $('#setAuto').addEventListener('change', e => { S.settings.autoScan = Number(e.target.value) || 0; S.lastAuto = Date.now(); saveSettings(); });
   $('#setVault').addEventListener('change', e => { S.settings.vault = e.target.value.trim(); saveSettings(); });
   $('#setFolder').addEventListener('change', e => { S.settings.folder = e.target.value.trim(); saveSettings(); });
   $('#clearBtn').addEventListener('click', () => {
     if (S.scanning) S.run.stop();
-    S.pool = {}; S.history = []; S.sites = {}; SITE.shown = '';
-    store({ pool: {}, history: [], sites: {} }); renderSettings(); render(); lookAtTab(); setStatus('Stories cleared. Your holdings are kept.');
+    S.pool = {}; S.history = []; S.sites = {}; S.tones = {}; SITE.shown = '';
+    for (const url of [...S.wait.keys()]) dropWaiting(url);
+    store({ pool: {}, history: [], sites: {}, tones: {} }); renderSettings(); render(); lookAtTab(); setStatus('Stories cleared. Your holdings are kept.');
   });
   $('#resetBtn').addEventListener('click', () => {
-    S.settings = { ...DEFAULTS, readBehind: S.settings.readBehind, vault: S.settings.vault, folder: S.settings.folder };
-    saveSettings(); renderSettings(); render(); setStatus('Settings reset. Obsidian details kept.');
+    S.settings = { ...DEFAULTS, readBehind: S.settings.readBehind, model: S.settings.model, vault: S.settings.vault, folder: S.settings.folder };
+    saveSettings(); renderSettings(); render(); setStatus('Settings reset. The model stays as it was, and Obsidian details are kept.');
   });
 
   $('#copyTk').addEventListener('click', async () => {
@@ -580,6 +597,8 @@ function bind() {
     if (S.scanning) S.run.stop();
     const { origins = [] } = await chrome.permissions.getAll();
     if (origins.length) await chrome.permissions.remove({ origins }).catch(() => {});
+    if (S.settings.model) modelStop();
+    await chrome.storage.session.clear();
     await chrome.storage.local.clear();
     location.reload();
   });
@@ -621,6 +640,7 @@ function bind() {
       else if (a === 'all-time') setWindow('all');
       else if (a === 'obsidian') exportBriefing(true, act.dataset.what);
       else if (a === 'copy') exportBriefing(false, act.dataset.what);
+      else if (a === 'model') { if ($('#settings').hidden) $('#settingsBtn').click(); $('#modelBtn').scrollIntoView({ block: 'center' }); $('#modelBtn').focus(); }
       else if (a === 'refresh-all') { setNotice(''); if (!S.scanning) scanSites(true); }
       else siteAction(a, act);
       return;
@@ -678,17 +698,21 @@ function bind() {
   new ResizeObserver(() => { if (document.body.clientWidth !== w) { w = document.body.clientWidth; drawFlow(); } }).observe(document.body);
 
   // The side panel and the full-size tab share storage: pick up what the other one saved.
-  chrome.storage.onChanged.addListener(async ch => {
+  chrome.storage.onChanged.addListener(async (ch, area) => {
+    if (area === 'session') { waitingChanged(ch); return; }
+    if (area !== 'local') return;
     if (ch.writer) S.writer = ch.writer.newValue;
-    if (S.writer === ME || S.scanning || Object.keys(ch).every(k => k === 'view' || k === 'writer')) return;
-    const keep = S.view;
+    if (ch.tones && S.writer !== ME) { mergeTones(ch.tones.newValue); drawVerdicts(); }
+    if (S.writer === ME || S.scanning || Object.keys(ch).every(k => /^(?:view|writer|tones)$/.test(k))) return;
+    const keep = S.view, on = S.settings.model;
     await load();
     S.view = keep;
     renderHoldings(); render();
+    if (S.settings.model !== on) { J.can = ''; modelCheck(); } else judgeSoon();
   });
 
   // keeps "Updated 5m ago" honest and runs the optional timer
-  setInterval(() => { if (!S.scanning && S.analysis && !document.querySelector('#main button:focus, #main input:focus')) { setStatus(updated()); render(); } autoTick(); checkForUpdate(); }, 60000);
+  setInterval(() => { if (!S.scanning && S.analysis && !document.querySelector('#main button:focus, #main input:focus')) { setStatus(updated()); render(); } autoTick(); checkForUpdate(); judgeSoon(); }, 60000);
 }
 
 function toggleArticle(el) {
@@ -713,5 +737,6 @@ async function init() {
   render();
   lookAtTab();
   checkForUpdate();
+  modelCheck();
 }
 document.addEventListener('DOMContentLoaded', init); // after sites.js has loaded too

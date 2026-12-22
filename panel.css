@@ -237,6 +237,10 @@ main > #main > .empty-state { margin-bottom: var(--gap); }
 .kp b { color: #fff; font-weight: 700; }
 .next { margin-top: 10px; padding: 9px 12px; border-radius: 12px; background: var(--well); font-size: 12.5px; line-height: 1.5; color: var(--text-2); }
 .next > b:first-child { display: block; font-size: 12px; } .next b { color: var(--text); }
+.badge.by { background: none; padding: 1px 6px; box-shadow: inset 0 0 0 1px var(--line-2); font-weight: 600; color: var(--text-3); }
+.verdicts { display: grid; gap: 3px; margin-top: 9px; padding-left: 10px; border-left: 2px solid var(--line-2); font-size: 12.5px; line-height: 1.45; color: var(--text-2); overflow-wrap: anywhere; }
+.verdicts-by { font-size: 11px; color: var(--text-3); }
+.verdicts .v { color: var(--text); } .verdicts .v.pos { color: var(--up-text); } .verdicts .v.neg { color: var(--down-text); }
 .kp-empty, .dupes { margin-top: 10px; font-size: 12.5px; color: var(--text-3); }
 .dupes { display: grid; gap: 4px; justify-items: start; }
 .fold summary { cursor: pointer; padding: 6px 2px 10px; font-size: 13px; font-weight: 600; color: var(--text-2); }

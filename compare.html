@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skimline: word list or model?</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="panel.css">
+  <link rel="stylesheet" href="compare.css">
+</head>
+<body>
+  <main>
+    <h1>Word list or model?</h1>
+    <p class="lead">See how often each method agrees with your own labels. Everything on this page happens on this computer.</p>
+    <p id="ready" role="status"></p>
+
+    <section class="card pad">
+      <h2>1. Four headlines that say the opposite of their words</h2>
+      <p class="muted">Each has a word that sounds bad in a story that is not. These do not count in the results below.</p>
+      <button id="runFour" class="btn">Try them</button>
+      <div id="four"></div>
+    </section>
+
+    <section class="card pad">
+      <h2>2. Your labels</h2>
+      <ol class="steps">
+        <li>Open <b>compare/my-labels.csv</b> in your spreadsheet program. It is in the folder of this extension. Any other CSV file with the columns company, headline, excerpt and my_label works too.</li>
+        <li>In the last column, type what the news means for that company and its shareholders: <b>good</b>, <b>bad</b>, <b>mixed</b> or <b>unclear</b>. Rows you leave empty do not count.</li>
+        <li>Save it as CSV. In Numbers that is File, Export To, CSV.</li>
+        <li>Choose the file here. Skimline only reads it and does not keep it.</li>
+      </ol>
+      <label class="btn primary file">Choose my file<input type="file" id="file" accept=".csv,text/csv"></label>
+      <p id="note" class="fine" role="status"></p>
+      <div id="results"></div>
+    </section>
+  </main>
+  <script src="lib/charts.js"></script>
+  <script src="lib/sentiment.js"></script>
+  <script src="lib/tone.js"></script>
+  <script src="compare.js"></script>
+</body>
+</html>

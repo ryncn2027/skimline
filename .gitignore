@@ -11,3 +11,6 @@
 .env*
 
 node_modules/
+
+# Your own labels, and excerpts that belong to their publishers
+compare/*.csv
