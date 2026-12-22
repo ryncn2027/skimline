@@ -1,7 +1,7 @@
 // Unit checks for the local sentiment scorer. Usage: node test/sentiment.test.js
 require('../lib/sentiment.js');
 require('../lib/analyze.js');
-const { scoreArticle } = globalThis.TRSentiment;
+const { scoreArticle } = globalThis.SKSentiment;
 let fail = 0;
 const expect = (title, label, extra = {}) => {
   const r = scoreArticle({ title, teaser: extra.teaser || '', body: extra.body || '' });

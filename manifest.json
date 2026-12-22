@@ -2,17 +2,14 @@
   "manifest_version": 3,
   "name": "Skimline",
   "short_name": "Skimline",
-  "version": "3.2.0",
-  "description": "Skims any news site in a side panel: the main points of every story, plus tone and movers for your TipRanks portfolio.",
+  "version": "4.0.0",
+  "description": "Skims any news site in a side panel: the main points of every story, plus the tone of the news about your own stocks.",
   "minimum_chrome_version": "116",
   "permissions": [
     "sidePanel",
     "storage",
     "scripting",
     "tabs"
-  ],
-  "host_permissions": [
-    "https://www.tipranks.com/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -35,18 +32,6 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "content_scripts": [
-    {
-      "matches": [
-        "https://www.tipranks.com/*"
-      ],
-      "js": [
-        "lib/site.js",
-        "content.js"
-      ],
-      "run_at": "document_idle"
-    }
-  ],
   "commands": {
     "_execute_action": {
       "suggested_key": {

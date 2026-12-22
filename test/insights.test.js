@@ -8,7 +8,7 @@ const C = require('../lib/charts.js');
 const NOW = Date.parse('2026-12-22T18:00:00Z'), H = I.HOUR, D = I.DAY;
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log('PASS ', name); };
-const art = (o) => ({ url: 'https://www.tipranks.com/news/' + (o.title || 'x').toLowerCase().replace(/\W+/g, '-'), title: 'x', gist: '', teaser: '', focus: ['NVDA'], mentions: [],
+const art = (o) => ({ url: 'https://news.test/' + (o.title || 'x').toLowerCase().replace(/\W+/g, '-'), title: 'x', gist: '', teaser: '', focus: ['NVDA'], mentions: [],
   score: 0.5, label: 'pos', pos: [], neg: [], signals: { rise: 0, fall: 0, pot: 0 }, move: null, upside: null, keyPoints: [], read: true, topic: 'Other', ts: NOW - H, ...o });
 
 test('dates: relative, ISO, named and missing', () => {
@@ -73,7 +73,7 @@ test('Obsidian note: valid front matter, escaped headlines, encoded address', ()
   const A = analyze([art({ title: 'Nvidia [NASDAQ] beats | *big* #1', posTerms: [] })], { mode: 'portfolio', holdings: ['NVDA', 'KO'], now: NOW });
   const b = I.briefing(A, { now: NOW });
   assert.match(b.markdown, /^---\ntitle: Portfolio briefing 2026-12-22\ndate: 2026-12-22\n/);
-  assert.match(b.markdown, /\[Nvidia \\\[NASDAQ\\\] beats \\\| \\\*big\\\* \\#1\]\(https:\/\/www\.tipranks\.com/);
+  assert.match(b.markdown, /\[Nvidia \\\[NASDAQ\\\] beats \\\| \\\*big\\\* \\#1\]\(https:\/\/news\.test/);
   assert.match(b.markdown, /\| KO \| - \| 0 \|/);
   assert.doesNotMatch(b.file, /[\\/:*?"<>|#^[\]]/, 'file name is legal in every vault');
   const u = new URL(I.obsidianUrl(b.file, { vault: 'My Vault & Co', folder: '/Stocks/News/' }));

@@ -1,4 +1,4 @@
-// "Any site" end to end, on made-up news sites. Usage: node test/any-site.test.js [screenshotDir]
+// The News view end to end, on made-up news sites. Usage: node test/news.test.js [screenshotDir]
 const fs = require('fs'), os = require('os'), path = require('path');
 const { chromium } = require('playwright');
 const { handleNews, LEDGER, PAY, EVIL, urlOf, HOSTS } = require('./mock-news');
@@ -13,12 +13,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const EXT = fs.mkdtempSync(path.join(os.tmpdir(), 'nskim-ext-'));
   for (const f of fs.readdirSync(SRC)) if (!/^(test|docs|.*\.(zip|md))$/.test(f)) fs.cpSync(path.join(SRC, f), path.join(EXT, f), { recursive: true });
   const m = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json')));
-  check(JSON.stringify(m.host_permissions) === '["https://www.tipranks.com/*"]' && m.optional_host_permissions.length === 1, 'the real extension starts with TipRanks only; other sites are optional');
-  m.host_permissions.push(...HOSTS.map(h => `https://${h}/*`));
+  check(!m.host_permissions && !m.content_scripts && m.optional_host_permissions.length === 1, 'the real extension starts with access to no site at all');
+  m.host_permissions = HOSTS.map(h => `https://${h}/*`);
   fs.writeFileSync(path.join(EXT, 'manifest.json'), JSON.stringify(m));
   const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'nskim-')), { channel: 'chromium', headless: true, args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND'], deviceScaleFactor: SHOTS ? 2 : 1 });
   const asked = [];
-  await ctx.route(/^https:\/\/(?!www\.tipranks)/, async r => { const u = r.request().url(); asked.push(u); const x = handleNews(u); if (x.delay) await sleep(x.delay); await r.fulfill({ status: x.status || 200, contentType: 'text/html; charset=utf-8', body: x.body }); });
+  await ctx.route(/^https:/, async r => { const u = r.request().url(); asked.push(u); const x = handleNews(u); if (x.delay) await sleep(x.delay); await r.fulfill({ status: x.status || 200, contentType: 'text/html; charset=utf-8', body: x.body }); });
   const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker');
   const url = `chrome-extension://${sw.url().split('/')[2]}/panel.html`;
 
@@ -47,7 +47,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   };
 
   // ---------- asking first
-  await panel.keyboard.press('3'); await panel.waitForSelector('[data-act="scan"]');
+  check(await panel.$eval('[data-view="site"]', b => b.getAttribute('aria-selected') === 'true' && !b.previousElementSibling), 'News comes first'); await panel.waitForSelector('[data-act="scan"]');
   check(/Skim dailyledger\.test/.test(await text('.empty-state')) && /Allow/.test(await text('.empty-state .primary')), 'names the site in the next tab and asks before reading it');
   if (SHOTS) await shot('site-ask-narrow', 460);
   await panel.evaluate(() => { window.__answer = false; });
@@ -146,7 +146,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await panel.click('.empty-state .primary'); await panel.waitForSelector('.hero'); await idle();
   check(asked.filter(u => /\/2026\//.test(u)).length <= 4 && /stopped answering/.test(await text('.section-note')), `it backs off when a site refuses (${asked.length} tries) and says so`);
   await go('chrome://version/').catch(() => {}); await sleep(300);
-  await panel.keyboard.press('1'); check(await panel.$('.empty-state') && await panel.$eval('#recent', e => e.hidden), 'Portfolio is unaffected');
+  await panel.keyboard.press('2'); check(await panel.$('.empty-state') && await panel.$eval('#recent', e => e.hidden), 'Portfolio is unaffected');
   check(!errors.length, `no console errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
   await ctx.close(); fs.rmSync(EXT, { recursive: true });
   console.log(bad ? `\n${bad} check(s) failed` : '\nall any-site checks passed');

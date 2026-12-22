@@ -1,8 +1,14 @@
 # Skimline
 
-A Chrome side panel that skims the news for you. **Any site** gives you the main points of every story on a news site, or of the article you have open. **Portfolio** and **Market** do the same for TipRanks, with tone, movers and what is going for or against your holdings. It is free, needs no account or key, and reads everything on your own computer.
+A Chrome side panel that skims the news for you, on the news sites you choose. No site is built in.
 
-![Any site](docs/any-site.webp)
+- **News** gives you the main points of every story on a site, or of the article you have open.
+- **Portfolio** picks out the stories about the stocks you own, from every site you skim, and shows what is going for and against them.
+- **Market** does the same for all companies in the news: rising, falling, and stocks with potential.
+
+It is free, needs no account or key, and reads everything on your own computer.
+
+![News](docs/news.webp)
 ![Portfolio](docs/portfolio.webp)
 
 (Screenshots use made-up stories.)
@@ -16,42 +22,49 @@ A Chrome side panel that skims the news for you. **Any site** gives you the main
 
 To update, put the new files in the same folder. The panel offers **Update now**, or applies it when you close the panel.
 
-## Your portfolio
+## Skim a site
 
-The extension comes empty. The first time you open **Portfolio** it asks what you own. Type your tickers, or let it find them on your TipRanks portfolio page.
-
-It remembers them in your own Chrome profile, on your own computer. They are never written into the extension's files, so the folder holds nothing about you.
-
-- **Settings, Memory** shows what is remembered. **Forget everything** wipes it.
-- Chrome ties this memory to the folder's location. If you move the folder, press **Copy my tickers** first and paste them back in afterwards.
-
-## Any site
-
-1. Open a news site and choose **Any site** in the panel.
+1. Open a news site in Chrome and choose **News** in the panel.
 2. Press **Allow and skim**. Chrome asks once per site. Its wording is "read and change your data", but the extension only reads.
 3. You get the top story, every other story in a line, topics, and key points when you click a story. Open an article and its summary appears by itself.
 
 Summaries are sentences picked from the article and trimmed, with the figures in bold. Nothing is rewritten, so nothing is invented, but a summary can miss a point.
 
 - It does not get around paywalls. In an article you have open it uses what the site shows you. From paid articles it reads behind the scenes it uses the free preview only.
-- On subscription sites (WSJ, Barron's, The New York Times and others listed in `lib/site.js`) it starts with headlines and previews only. The switch is in Settings.
-- It reads up to 15 articles per site, three at a time with pauses, and stops when a site refuses.
+- On subscription sites and others that may not want automatic reading (listed in `lib/site.js`) it starts with headlines and previews only. The switch is in Settings.
+- It reads up to 15 articles per site each time, three at a time with pauses, and at most 60 per site in 24 hours. It stops when a site refuses.
+
+## Your portfolio
+
+The extension comes empty. The first time you open **Portfolio** it asks what you own. Type tickers or company names, or let it find them in the table on the page you have open, at your broker or on any finance site. It looks at that page once and gives the permission back.
+
+Most news sites print "Coca-Cola", not KO, so Skimline knows the names of about 500 large companies. For any other, tell it the name: `ABCD = Some Company`. Names that are also everyday words (Apple, Target, Gap) only count when the words around them show that the company is meant, so now and then it misses one.
+
+Your holdings are remembered in your own Chrome profile, on your own computer. They are never written into the extension's files, so the folder holds nothing about you.
+
+- **Settings, Memory** shows what is remembered. **Forget everything** wipes it.
+- Chrome ties this memory to the folder's location. If you move the folder, press **Copy my tickers** first and paste them back in afterwards.
 
 ## Portfolio and Market
 
-Sign in to TipRanks in the same window and press the scan button. Articles are read in the background without opening tabs. Tone runs from −100 to +100 and comes from a word list for finance news. Price moves come from what the articles say, not from live quotes.
+Both use the stories from all the sites you skimmed in the last two weeks, and each story names its site. The same story on two sites is counted once.
+
+- The skim button (`S`) reads the sites that are open in a tab again.
+- **Refresh all** also covers your sites that are not open. It uses one background tab for all of them and closes it at the end.
+- A site that is blocked or empty never removes the stories you already have.
+
+Tone runs from −100 to +100 and comes from a word list for finance news. Price moves come from what the articles say, not from live quotes.
 
 ## Privacy and security
 
 - **Nothing is collected.** There is no server, no analytics and no AI service. The panel's security policy blocks it from contacting any outside address.
-- **What is stored, in your Chrome profile only:** tickers, settings, the last results, story addresses you have seen (45 days), article text from TipRanks (12 hours) and your last eight site skims. It is not encrypted, so anyone who can use your computer account could read it.
-- **What websites see:** pages are read from the site's own tab with your login, so the site sees the requests as coming from you. TipRanks can tell which tickers you scan.
+- **What is stored, in your Chrome profile only:** your tickers and any company names you added, settings, your last twelve site skims, and headlines, key points and tone of the stories from the last two weeks. It is not encrypted, so anyone who can use your computer account could read it.
+- **What websites see:** pages are read from the site's own tab with your login, so the site sees the requests as coming from you. It cannot see your holdings, but stories about them are read first.
 - **No remote code.** Everything it runs is in this folder. Text from web pages is treated as plain text, in the panel and in notes saved to Obsidian.
 
 | Permission | Why |
 |---|---|
-| `www.tipranks.com` | Read TipRanks news pages |
-| Other sites | Only the ones you allow, one at a time. Remove them in Settings |
+| Websites | None to start with. Only the ones you allow, one at a time. Remove them in Settings |
 | `tabs` | Know which site is open next to the panel. Chrome describes this as "read your browsing history" |
 | `scripting` | Put the reader into the page you skim |
 | `storage`, `sidePanel` | Remember your data, show the panel |
@@ -60,15 +73,13 @@ Only download it from [this page](https://github.com/ryncn2027/skimline). A copy
 
 ## Website rules
 
-This project is not connected to or approved by TipRanks, Dow Jones, The New York Times or any other site. Many sites restrict automatic reading, and whether you may use it on a site is up to you to check.
-
-**TipRanks** [says](https://www.tipranks.com/legal/block) it may block accounts that open one type of page more than 80 times in 24 hours, or that use bots, crawlers or scraping tools. The extension stops at 60 articles and 60 news pages in 24 hours. That lowers the risk of a block but does not make automatic reading allowed. **Headlines only** in Settings reads far fewer pages.
+This project is not connected to or approved by any news site. Many sites restrict automatic reading, and some pause accounts that open a lot of pages in a short time. The limits above lower that risk but do not make automatic reading allowed. Whether you may use it on a site is up to you to check.
 
 It is for personal research and is not financial advice.
 
 ## Keys
 
-`1` `2` `3` switch view, `S` scan or stop, `/` filter, `N` new only, `J` `K` move between stories, `Enter` open one in place, `O` open the article, `Esc` clear.
+`1` `2` `3` switch view, `S` skim or stop, `/` filter, `N` new only, `J` `K` move between stories, `Enter` open one in place, `O` open the article, `Esc` clear.
 
 ## Save to Obsidian
 
@@ -79,9 +90,10 @@ Sends the skim, or one article, to the vault and folder set in Settings. The tex
 | File | What it does |
 |---|---|
 | `panel.html` `panel.css` `panel.js` | The panel, Portfolio and Market |
-| `sites.js` | The Any site view |
-| `reader.js` | Reads a news page (any site you allow) |
-| `content.js` | Reads TipRanks pages |
+| `sites.js` | Skims the sites, and draws News |
+| `memory.js` | Keeps the stories of all sites in one place |
+| `reader.js` | Reads a page of a site you allowed |
+| `lib/tickers.js` | Which companies a story is about |
 | `lib/summarize.js` | Picks the key sentences |
 | `lib/site.js` | Site names, headlines, what counts as an article, topics |
 | `lib/sentiment.js` `insights.js` `analyze.js` `charts.js` | Tone, repeats, dashboard numbers, drawings |
@@ -91,9 +103,9 @@ Sends the skim, or one article, to the vault and folder set in Settings. The tex
 ## Tests
 
 ```bash
-node test/sentiment.test.js && node test/insights.test.js
-node test/e2e.js
-node test/any-site.test.js
+node test/sentiment.test.js && node test/insights.test.js && node test/tickers.test.js
+node test/news.test.js
+node test/portfolio.test.js
 node test/update.test.js
 ```
 
