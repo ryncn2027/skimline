@@ -1,0 +1,34 @@
+News Skimmer Personal Use Licence
+
+Copyright (c) 2026 ryncn2027. All rights reserved.
+
+This is not an open source licence. The code is public so that people can see
+what it does before they install it.
+
+You may:
+- download News Skimmer from its official GitHub page, and
+- install and use it, unchanged, for your own personal, non-commercial use,
+  including making the copies on your own devices that this needs.
+
+Unless you have written permission from the copyright holder, you may not:
+- publish, share, sell or otherwise pass on News Skimmer or any part of it,
+- change it, or make another extension, app or service from it or from any
+  part of its code or design,
+- upload it to the Chrome Web Store or any other store or website, or
+- remove or change this notice.
+
+GitHub's Terms of Service let GitHub users view and fork public repositories
+on GitHub. Nothing here limits that, and nothing here gives any right beyond it.
+
+Parts made by others keep their own licences, and this licence does not
+restrict what those licences allow:
+- lib/Readability.js, Apache License 2.0, see lib/Readability.LICENSE.md
+- fonts/jakarta.woff2 (Plus Jakarta Sans), SIL Open Font License, see
+  fonts/OFL.txt
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

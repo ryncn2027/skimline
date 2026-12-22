@@ -1,0 +1,13 @@
+# Mac clutter: lists the names of other files on your computer
+.DS_Store
+
+# Your own notes, backups and packed copies stay off GitHub
+*briefing*.md
+*.zip
+*.crx
+
+# Keys. Never publish the .pem that Chrome makes when you pack an extension
+*.pem
+.env*
+
+node_modules/

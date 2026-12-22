@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>News Skimmer</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="logo" data-ico="news"></span>
+    <div class="brand-block"><div class="brand">News Skimmer</div><div id="status" class="status-line" role="status" aria-live="polite"></div></div>
+    <button id="scanBtn" class="icon-btn" data-ico="refresh" title="Scan (S)" aria-label="Scan"></button>
+    <button id="searchBtn" class="icon-btn" data-ico="search" title="Filter (/)" aria-label="Filter stories" aria-expanded="false" aria-controls="searchBar"></button>
+    <button id="expandBtn" class="icon-btn" data-ico="expand" title="Open the full-size dashboard" aria-label="Open the full-size dashboard"></button>
+    <button id="settingsBtn" class="icon-btn" data-ico="sliders" title="Settings" aria-label="Settings" aria-expanded="false" aria-controls="settings"></button>
+    <div id="progressBar" class="progress" aria-hidden="true"></div>
+  </header>
+
+  <nav class="nav" role="tablist" aria-label="View">
+    <button role="tab" data-view="portfolio" title="Portfolio (1)"><span class="tile-ico" data-ico="case"></span>Portfolio</button>
+    <button role="tab" data-view="market" title="Market (2)"><span class="tile-ico" data-ico="up"></span>Market</button>
+    <button role="tab" data-view="site" title="Any site (3)"><span class="tile-ico" data-ico="globe"></span>Any site</button>
+  </nav>
+
+  <div id="updateBar" class="strip-box" role="status" hidden><span></span><button id="updateBtn" class="btn primary">Update now</button></div>
+  <div id="notice" class="strip-box warn" role="alert" hidden></div>
+
+  <main>
+    <section id="settings" class="settings" hidden>
+      <fieldset><legend>Any site</legend>
+        <label class="check"><span>Summarise articles as I open them<span class="help">On sites you have allowed, while this panel is on Any site</span></span><input type="checkbox" id="setAutoArticle"></label>
+        <label class="check" id="bgRow"><span><span id="bgName"></span><span class="help" id="bgHelp"></span></span><input type="checkbox" id="setBg"></label>
+        <label class="row"><span>Most articles read per site</span><input type="number" id="setSiteMax" min="3" max="40"></label>
+        <div class="stack"><span>Sites it may read</span><div id="allowed" class="chips"></div></div>
+      </fieldset>
+      <fieldset><legend>Portfolio and Market</legend>
+        <label class="check"><span>Headlines only (instant, less accurate)</span><input type="checkbox" id="fastToggle"></label>
+        <label class="check"><span>Include headlines on the page I'm viewing</span><input type="checkbox" id="setIncludePage"></label>
+        <label class="check"><span>Fetch each holding's TipRanks news page</span><input type="checkbox" id="setTickerNews"></label>
+        <label class="row"><span>Scan again while the panel is open</span><select id="setAuto"><option value="0">Off</option><option value="15">Every 15 min</option><option value="30">Every 30 min</option><option value="60">Every hour</option></select></label>
+        <label class="row"><span>Most articles per scan</span><input type="number" id="setMax" min="5" max="60" step="5"></label>
+        <label class="row"><span>Articles per holding</span><input type="number" id="setPerTicker" min="1" max="20"></label>
+        <label class="row"><span>Articles read at once</span><input type="number" id="setConc" min="1" max="10"></label>
+      </fieldset>
+      <fieldset><legend>Memory</legend>
+        <p class="help" id="memInfo"></p>
+        <p class="help">It lives in this Chrome profile on this computer. It is never part of the extension's files, and nobody else who installs News Skimmer can see it.</p>
+        <div class="btns"><button id="copyTk" class="btn">Copy my tickers</button><button id="forgetBtn" class="btn">Forget everything</button></div>
+      </fieldset>
+      <fieldset><legend>Obsidian</legend>
+        <label class="row"><span>Vault name</span><input type="text" id="setVault" placeholder="Last opened vault" spellcheck="false"></label>
+        <label class="row"><span>Folder</span><input type="text" id="setFolder" placeholder="Vault root" spellcheck="false"></label>
+      </fieldset>
+      <fieldset><legend>TipRanks addresses</legend>
+        <label class="stack"><span>Holding news page</span><input type="text" id="setTemplate" spellcheck="false"></label>
+        <label class="stack"><span>Market news pages, one per line</span><textarea id="setSources" rows="2" spellcheck="false"></textarea></label>
+        <div class="btns"><button id="clearCacheBtn" class="btn">Clear article cache</button><button id="resetBtn" class="btn">Reset settings</button></div><span id="cacheInfo" class="help"></span>
+      </fieldset>
+    </section>
+
+    <div id="searchBar" class="subnav" hidden><input id="filter" class="search" type="search" placeholder="Ticker or word" aria-label="Filter by ticker or word" autocomplete="off" spellcheck="false"></div>
+    <div id="tools" class="subnav">
+      <span id="windows" class="subnav" style="padding:0" role="group" aria-label="Show stories from"><button class="chip" data-win="24h">24h</button><button class="chip" data-win="3d">3 days</button><button class="chip" data-win="7d">7 days</button><button class="chip" data-win="all">All</button></span>
+      <span id="recent" class="subnav" style="padding:0" role="group" aria-label="Sites skimmed"></span>
+      <button id="newBtn" class="chip" aria-pressed="false" title="Only stories you have not seen in an earlier scan (N)">New <span id="newCount">0</span></button>
+    </div>
+
+    <section id="holdingsBar" class="holdings">
+      <button id="holdingsBtn" class="hold-toggle" aria-expanded="false" aria-controls="holdingsEdit"><span id="holdingsSum"></span><span class="link edit">Edit</span></button>
+      <div id="holdingsEdit" class="card hold-edit" hidden>
+        <div id="chips" class="chips"></div>
+        <div class="hold-add"><input id="addTk" class="search" type="text" placeholder="Add tickers: AAPL, MSFT" aria-label="Add tickers" spellcheck="false" autocomplete="off"><button id="detectBtn" class="btn" title="Read tickers from your TipRanks portfolio page">Detect from page</button></div>
+      </div>
+    </section>
+
+    <div id="main"></div>
+  </main>
+  <footer class="disclaimer">For personal research, not financial advice. Summaries and scores are made automatically, so check the article before you act on it.</footer>
+  <div id="tip" class="tip" role="tooltip" hidden></div>
+
+  <script src="lib/sentiment.js"></script>
+  <script src="lib/insights.js"></script>
+  <script src="lib/analyze.js"></script>
+  <script src="lib/charts.js"></script>
+  <script src="lib/site.js"></script>
+  <script src="lib/summarize.js"></script>
+  <script src="panel.js"></script>
+  <script src="sites.js"></script>
+</body>
+</html>
