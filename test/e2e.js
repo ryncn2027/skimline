@@ -15,7 +15,7 @@ let failures = 0;
 const check = (cond, msg) => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${msg}`); if (!cond) failures++; };
 
 (async () => {
-  const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'news-skimmer-'));
+  const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'skimline-'));
   const ctx = await chromium.launchPersistentContext(userDir, {
     channel: 'chromium',
     headless: true,
@@ -48,7 +48,7 @@ const check = (cond, msg) => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${msg}`);
   await panel.setViewportSize({ width: 460, height: 1400 });
   await panel.goto(`chrome-extension://${extId}/panel.html`);
   await panel.waitForSelector('.empty-state');
-  check(/What do you own/.test(await panel.textContent('.empty-state')) && await panel.evaluate(() => !S.holdings.length && !S.results.portfolio && S.settings.folder === 'News Skimmer'), 'a new person starts empty: no holdings, no results, a neutral notes folder');
+  check(/What do you own/.test(await panel.textContent('.empty-state')) && await panel.evaluate(() => !S.holdings.length && !S.results.portfolio && S.settings.folder === 'Skimline'), 'a new person starts empty: no holdings, no results, a neutral notes folder');
   if (SHOTS) { await panel.setViewportSize({ width: 460, height: 640 }); await sleep(1300); await panel.screenshot({ path: path.join(SHOTS, 'welcome.png') }); await panel.setViewportSize({ width: 460, height: 1400 }); }
   await panel.fill('#firstTk', 'brk.b, ibm'); await panel.click('[data-act="first-tickers"]');
   await panel.reload(); await panel.waitForSelector('.empty-state');

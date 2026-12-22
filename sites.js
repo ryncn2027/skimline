@@ -120,7 +120,7 @@ async function allowSite(page) {
   if (page.allowed) return true;
   const ok = await chrome.permissions.request({ origins: originsFor(page.host) }).catch(() => false);
   page.allowed = ok;
-  if (!ok) setNotice(`News Skimmer cannot read ${page.host} until you allow it.`);
+  if (!ok) setNotice(`Skimline cannot read ${page.host} until you allow it.`);
   return ok;
 }
 
@@ -270,7 +270,7 @@ function renderSite(main) {
   if (here && !art) {
     const n = esc(p.name);
     if (!p.allowed) {
-      out.push(emptyCard('globe', `Skim ${n}`, `<p>Chrome will ask once if News Skimmer may read ${esc(p.host)}. Everything is read and summarised on this computer. Nothing is sent anywhere.</p>`,
+      out.push(emptyCard('globe', `Skim ${n}`, `<p>Chrome will ask once if Skimline may read ${esc(p.host)}. Everything is read and summarised on this computer. Nothing is sent anywhere.</p>`,
         `<button class="btn primary" data-act="scan">${p.story ? 'Allow and summarise' : 'Allow and skim'}</button>`));
     } else if (SITE.reading === p.url) out.push(emptyCard('book', 'Summarising this article\u2026', '', ''));
     else if (p.story && !d) out.push(emptyCard('book', 'You have an article open', '<p>Get its main points in a few lines.</p>', '<button class="btn primary" data-act="scan">Summarise it</button><button class="btn" data-act="front">Skim the front page</button>'));

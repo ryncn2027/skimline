@@ -1,5 +1,5 @@
 /*
- * News Skimmer page reader, for any news site you have allowed. It is put into a tab only when
+ * Skimline page reader, for any news site you have allowed. It is put into a tab only when
  * you skim it. The page you have open is read as it stands; other articles are fetched from the
  * same site at a gentle pace, with your own login, and parsed as inert documents (nothing renders).
  * It uses what the site shows you and nothing else: text a site hides behind a paywall is skipped.

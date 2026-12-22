@@ -1,5 +1,5 @@
 /*
- * News Skimmer content script for TipRanks. Runs inside your TipRanks tab, so every request it makes is
+ * Skimline content script for TipRanks. Runs inside your TipRanks tab, so every request it makes is
  * same-origin and carries your TipRanks login. It never opens tabs: articles are
  * downloaded with fetch() and parsed with DOMParser, which builds an inert document
  * (no scripts run, nothing renders).

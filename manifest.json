@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "News Skimmer",
-  "short_name": "News Skimmer",
-  "version": "3.1.0",
+  "name": "Skimline",
+  "short_name": "Skimline",
+  "version": "3.2.0",
   "description": "Skims any news site in a side panel: the main points of every story, plus tone and movers for your TipRanks portfolio.",
   "minimum_chrome_version": "116",
   "permissions": [
@@ -21,7 +21,7 @@
     "default_path": "panel.html"
   },
   "action": {
-    "default_title": "News Skimmer (Alt+Shift+K)",
+    "default_title": "Skimline (Alt+Shift+K)",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -52,7 +52,7 @@
       "suggested_key": {
         "default": "Alt+Shift+K"
       },
-      "description": "Open the news skimmer"
+      "description": "Open Skimline"
     }
   },
   "optional_host_permissions": [

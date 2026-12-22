@@ -8,12 +8,12 @@ let bad = 0;
 const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) bad++; };
 
 (async () => {
-  const EXT = fs.mkdtempSync(path.join(os.tmpdir(), 'news-skimmer-ext-'));
+  const EXT = fs.mkdtempSync(path.join(os.tmpdir(), 'skimline-ext-'));
   for (const f of ['manifest.json', 'background.js', 'content.js', 'panel.html', 'panel.css', 'panel.js', 'sites.js', 'reader.js', 'lib', 'icons', 'fonts']) fs.cpSync(path.join(SRC, f), path.join(EXT, f), { recursive: true });
   const setVersion = v => { const p = path.join(EXT, 'manifest.json'); const m = JSON.parse(fs.readFileSync(p)); m.version = v; fs.writeFileSync(p, JSON.stringify(m)); };
   setVersion('9.0.0');
   // Chrome only keeps folder-loaded extensions enabled across a reload in Developer mode
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'news-skimmer-'));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'skimline-'));
   fs.mkdirSync(path.join(profile, 'Default'));
   if (!process.env.DEV_MODE_OFF) fs.writeFileSync(path.join(profile, 'Default', 'Preferences'), JSON.stringify({ extensions: { ui: { developer_mode: true } } }));
   const ctx = await chromium.launchPersistentContext(profile, { channel: 'chromium', headless: true, args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND'] });

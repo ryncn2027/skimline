@@ -6,7 +6,7 @@ const DEFAULTS = {
   window: 'all',
   autoScan: 0,
   vault: '',
-  folder: 'News Skimmer',
+  folder: 'Skimline',
   maxArticles: 50,
   perTicker: 6,
   concurrency: 6,
@@ -298,7 +298,7 @@ async function scan(auto) {
     else if (!stubs.length) setNotice(isPf
       ? 'No articles found. Open your TipRanks portfolio news (or add holdings) and scan again.'
       : 'No articles found on this page or the news sources. Try the TipRanks news page.');
-    else if (skipped || run.skippedLists) setNotice(`Daily stop: TipRanks can pause accounts that open too many pages, so News Skimmer reads at most ${DAILY} articles and ${DAILY} news pages in 24 hours. ${skipped ? `${plural(skipped, 'story', 'stories')} here ${skipped === 1 ? 'shows' : 'show'} the headline and preview only.` : 'Some holdings were not checked for new stories.'}`);
+    else if (skipped || run.skippedLists) setNotice(`Daily stop: TipRanks can pause accounts that open too many pages, so Skimline reads at most ${DAILY} articles and ${DAILY} news pages in 24 hours. ${skipped ? `${plural(skipped, 'story', 'stories')} here ${skipped === 1 ? 'shows' : 'show'} the headline and preview only.` : 'Some holdings were not checked for new stories.'}`);
     if (stubs.length && !blocked) setStatus(`${plural(A.kpis.articles, 'article')} in ${secs}s` +
       (need.length ? ` \u00b7 ${need.length - unread} read now, ${stubs.length - unreadYet.length} from cache` : st.readBodies ? ' \u00b7 all from cache' : '') +
       (unread ? ` \u00b7 ${unread} could not be read` : '') +
@@ -646,7 +646,7 @@ function errorsHtml(r) {
 const emptyCard = (icon, head, body, btns) => `<section class="card empty-state"><span class="tile-ico on">${ico(icon)}</span><h2>${head}</h2>${body}${btns ? `<div class="btns">${btns}</div>` : ''}</section>`;
 
 // The first thing a new person sees. The extension comes without a portfolio: everyone adds their own.
-const welcomeHtml = () => emptyCard('case', 'What do you own?', `<p>Add your tickers once and News Skimmer remembers them, in this Chrome only. There is no account and no shared list.</p>
+const welcomeHtml = () => emptyCard('case', 'What do you own?', `<p>Add your tickers once and Skimline remembers them, in this Chrome only. There is no account and no shared list.</p>
     <div class="hold-add"><input id="firstTk" class="search" type="text" placeholder="AAPL, MSFT, KO" aria-label="Your tickers" spellcheck="false" autocomplete="off"><button class="btn primary" data-act="first-tickers">Remember</button></div>`,
 `<button class="btn" data-act="detect">Find them on my TipRanks page</button><button class="btn" data-act="to-site">Just skim news sites</button>`)
   .replace('</section>', '<p class="fine">Scanning reads TipRanks pages with your own login. TipRanks may pause accounts that use automated tools, so it stops at a daily limit.</p></section>');

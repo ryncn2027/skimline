@@ -1,4 +1,4 @@
-# News Skimmer
+# Skimline
 
 A Chrome side panel that skims the news for you. **Any site** gives you the main points of every story on a news site, or of the article you have open. **Portfolio** and **Market** do the same for TipRanks, with tone, movers and what is going for or against your holdings. It is free, needs no account or key, and reads everything on your own computer.
 
@@ -101,6 +101,6 @@ The last three need Playwright. They run on made-up pages, offline.
 
 ## Licence
 
-Free for personal use, all rights reserved. You may download News Skimmer and use it as it is. You may not copy it into another project, change it, publish it again or sell it without written permission. The full terms are in `LICENSE`.
+Free for personal use, all rights reserved. You may download Skimline and use it as it is. You may not copy it into another project, change it, publish it again or sell it without written permission. The full terms are in `LICENSE`.
 
 Two parts made by others keep their own licences: Readability is Apache 2.0 (`lib/Readability.LICENSE.md`) and the font is under the SIL Open Font License (`fonts/OFL.txt`).

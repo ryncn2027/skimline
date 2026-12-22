@@ -102,7 +102,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await panel.click('.first [data-act="obsidian"]'); await panel.waitForFunction(() => window.__opened);
   let [md, link] = await panel.evaluate(() => [window.__copied, window.__opened]);
   check(/news\/briefing/.test(md) && /### \[Riverton ferry/.test(md) && /\*\*Looking ahead:\*\*/.test(md) && /## Headlines/.test(md), 'the whole skim saves to Obsidian');
-  check(/^obsidian:\/\/new\?file=News%20Skimmer%2F/.test(link), 'into the briefings folder');
+  check(/^obsidian:\/\/new\?file=Skimline%2F/.test(link), 'into the briefings folder');
   await panel.click('.summary [data-act="copy"]'); md = await panel.evaluate(() => window.__copied);
   check(/news\/article/.test(md) && /^# Investigation/m.test(md), 'and a single article can be copied');
   await panel.reload(); await panel.waitForSelector('.hero');
